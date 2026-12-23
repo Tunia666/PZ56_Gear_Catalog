@@ -5,6 +5,7 @@ const search = document.querySelector("#search");
 const category = document.querySelector("#category");
 const sort = document.querySelector("#sort");
 let allProducts = [];
+
 function renderProducts(items) {
   list.replaceChildren();
   if (!items.length) {
@@ -32,13 +33,37 @@ function renderProducts(items) {
     list.append(card);
   }
 }
+
 function applyFilters() {
-  // TODO 1: получите строку поиска (без пробелов по краям, в нижнем регистре).
-  // TODO 2: создайте копию allProducts и отфильтруйте по названию.
-  // TODO 3: примените фильтр категории, если выбран не 'all'.
-  // TODO 4: отсортируйте копию по выбранному режиму (цена ↑/↓, название).
-  // TODO 5: вызовите renderProducts и обновите count.
+  const query = search.value.trim().toLowerCase();
+  const selectedCategory = category.value;
+  const sortMode = sort.value;
+
+  let filtered = allProducts.filter((item) =>
+    item.name.toLowerCase().includes(query)
+  );
+
+  if (selectedCategory !== "all") {
+    filtered = filtered.filter((item) => item.category === selectedCategory);
+  }
+
+  filtered.sort((a, b) => {
+    if (sortMode === "price-asc") return a.price - b.price;
+    if (sortMode === "price-desc") return b.price - a.price;
+    if (sortMode === "name-asc" || sortMode === "name") {
+      return a.name.localeCompare(b.name, "ru");
+    }
+    if (sortMode === "name-desc") {
+      return b.name.localeCompare(a.name, "ru");
+    }
+    if (sortMode === "rating-desc") return b.rating - a.rating;
+    return 0;
+  });
+
+  renderProducts(filtered);
+  count.textContent = filtered.length;
 }
+
 async function loadProducts() {
   try {
     const response = await fetch("/api/products");
@@ -46,11 +71,15 @@ async function loadProducts() {
     const data = await response.json();
     allProducts = data.items;
     status.textContent = "Каталог получен с сервера.";
-    // TODO 6: вызовите applyFilters после получения данных.
+    applyFilters();
   } catch (error) {
     status.textContent = "Не удалось загрузить каталог: " + error.message;
     status.classList.add("error");
   }
 }
-// TODO 7: подпишитесь на input у search и change у category и sort.
+
+search.addEventListener("input", applyFilters);
+category.addEventListener("change", applyFilters);
+sort.addEventListener("change", applyFilters);
+
 loadProducts();
