@@ -4,6 +4,7 @@ const count = document.querySelector("#count");
 const search = document.querySelector("#search");
 const category = document.querySelector("#category");
 const sort = document.querySelector("#sort");
+const minimumRating = document.querySelector("#minimum-rating");
 let allProducts = [];
 function renderProducts(items) {
   list.replaceChildren();
@@ -34,10 +35,33 @@ function renderProducts(items) {
 }
 function applyFilters() {
   // TODO 1: получите строку поиска (без пробелов по краям, в нижнем регистре).
+  const query = search.value.trim().toLocaleLowerCase("ru-RU");
   // TODO 2: создайте копию allProducts и отфильтруйте по названию.
+  let visible = allProducts.filter((product) =>
+    product.name.toLocaleLowerCase("ru-RU").includes(query),
+  );
   // TODO 3: примените фильтр категории, если выбран не 'all'.
+  if (category.value !== "all") {
+    visible = visible.filter((product) => product.category === category.value);
+  }
+  if (minimumRating.checked) {
+    visible = visible.filter((product) => product.rating >= 4.7);
+  }
   // TODO 4: отсортируйте копию по выбранному режиму (цена ↑/↓, название).
+  switch (sort.value) {
+    case "price-asc":
+      visible.sort((a, b) => a.price - b.price);
+      break;
+    case "price-desc":
+      visible.sort((a, b) => b.price - a.price);
+      break;
+    case "name":
+      visible.sort((a, b) => a.name.localeCompare(b.name, "ru"));
+      break;
+  }
   // TODO 5: вызовите renderProducts и обновите count.
+  renderProducts(visible);
+  count.textContent = visible.length;
 }
 async function loadProducts() {
   try {
@@ -47,10 +71,15 @@ async function loadProducts() {
     allProducts = data.items;
     status.textContent = "Каталог получен с сервера.";
     // TODO 6: вызовите applyFilters после получения данных.
+    applyFilters();
   } catch (error) {
     status.textContent = "Не удалось загрузить каталог: " + error.message;
     status.classList.add("error");
   }
 }
 // TODO 7: подпишитесь на input у search и change у category и sort.
+search.addEventListener("input", applyFilters);
+category.addEventListener("change", applyFilters);
+sort.addEventListener("change", applyFilters);
+minimumRating.addEventListener("change", applyFilters);
 loadProducts();
